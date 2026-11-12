@@ -602,6 +602,31 @@ export class OpenCodeExecutor extends BaseExecutor {
 
     const useServiceDaemon = credentials?.providerSpecificData?.useServiceDaemon !== false;
 
+    // OC_429.md §4 fast-path: route free-tier oc/* models to the remote singleton
+    // daemon bridge on VPS (plug-and-play, no local daemon/CPU on this host).
+    const OC_REMOTE_BRIDGE = process.env.OC_REMOTE_BRIDGE || "";
+    if (!isTestEnv && !hasExplicitApiKey && OC_REMOTE_BRIDGE) {
+      const timeStr = new Date().toLocaleTimeString("en-GB");
+      console.log(`[${timeStr}] [BRIDGE] OPENCODE | ${model} | remote=${OC_REMOTE_BRIDGE}`);
+      const bridgeBody = { ...body, model: String(model || "").replace(/^oc\//, ""), stream: true };
+      const bridgeRes = await fetch(`${OC_REMOTE_BRIDGE.replace(/\/+$/, "")}/v1/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bridgeBody),
+        signal,
+      });
+      if (bridgeRes.ok) {
+        return {
+          response: bridgeRes,
+          url: `${OC_REMOTE_BRIDGE}/v1/chat/completions`,
+          headers: { "Content-Type": "text/event-stream" },
+          transformedBody: body,
+          responseFormat: FORMATS.OPENAI,
+        };
+      }
+      console.warn(`[${timeStr}] [BRIDGE] remote bridge ${bridgeRes.status} — falling back`);
+    }
+
     // Dual-Mode Architecture:
     // Prefer the local OpenCode daemon when it is actually reachable. A missing
     // or crashed daemon used to 502 the whole free lane; fall through to the

@@ -14,14 +14,14 @@
     }
   ],
   "scripts": {
-    "dev": "cross-env NEXT_DIST_DIR=.next-dev next dev --port 20128 --hostname 127.0.0.1",
-    "dev:webpack": "cross-env NEXT_DIST_DIR=.next-dev next dev --port 20128 --hostname 127.0.0.1",
+    "dev": "cross-env NEXT_DIST_DIR=.next-dev next dev --port 20127 --hostname 127.0.0.1",
+    "dev:webpack": "cross-env NEXT_DIST_DIR=.next-dev next dev --port 20127 --hostname 127.0.0.1",
     "build": "next build",
     "build:go": "go build -trimpath -ldflags=\"-s -w\" -o bin/xrouter ./cmd/xrouter && (which upx >/dev/null 2>&1 && upx --best --lzma bin/xrouter || true)",
     "start:go": "./bin/xrouter",
     "postbuild": "node scripts/copy-standalone-assets.mjs",
     "postbuild:bun": "node scripts/copy-standalone-assets.mjs",
-    "start": "node --expose-gc --max-old-space-size=512 custom-server.js",
+    "start": "node custom-server.js --port 20127",
     "dev:bun": "bun --bun next dev --port 20127",
     "build:bun": "bun --bun next build",
     "start:bun": "bun ./.next/standalone/custom-server.js",
